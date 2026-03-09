@@ -653,12 +653,12 @@
       <button class="cat-tab" data-cat="accessories" onclick="switchTab('accessories')">Extras</button>
     </div>
 
-    <div class="upload-zone" id="uploadZone">
+    <label class="upload-zone" for="fileInput">
       <div class="icon">📸</div>
       <div class="text">Tap to add clothes</div>
       <div class="subtext">Take a photo or pick from gallery</div>
-      <input type="file" id="fileInput" accept="image/*" multiple hidden>
-    </div>
+    </label>
+    <input type="file" id="fileInput" accept="image/*" multiple style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;">
 
     <div class="clothes-grid" id="clothesGrid"></div>
     <div class="empty-state" id="emptyState">No items yet — add some clothes!</div>
@@ -807,13 +807,7 @@
   }
 
   // ===================== UPLOAD =====================
-  const uploadZone = document.getElementById('uploadZone');
   const fileInput = document.getElementById('fileInput');
-
-  uploadZone.addEventListener('click', (e) => {
-    e.preventDefault();
-    fileInput.click();
-  });
 
   fileInput.addEventListener('change', async (e) => {
     const files = Array.from(e.target.files);
@@ -834,21 +828,24 @@
   });
 
   // Drag & drop (desktop)
-  uploadZone.addEventListener('dragover', (e) => { e.preventDefault(); uploadZone.style.borderColor = '#9c27b0'; });
-  uploadZone.addEventListener('dragleave', () => { uploadZone.style.borderColor = '#ce93d8'; });
-  uploadZone.addEventListener('drop', async (e) => {
-    e.preventDefault();
-    uploadZone.style.borderColor = '#ce93d8';
-    const files = Array.from(e.dataTransfer.files).filter(f => f.type.startsWith('image/'));
-    for (const file of files) {
-      const dataURL = await processImage(file);
-      wardrobe[activeTab].push({ id: Date.now() + Math.random(), src: dataURL, name: file.name });
-    }
-    saveWardrobe();
-    renderClothesGrid();
-    updateSlots();
-    showToast(`Added ${files.length} item${files.length > 1 ? 's' : ''}!`);
-  });
+  const uploadZone = document.querySelector('.upload-zone');
+  if (uploadZone) {
+    uploadZone.addEventListener('dragover', (e) => { e.preventDefault(); uploadZone.style.borderColor = '#9c27b0'; });
+    uploadZone.addEventListener('dragleave', () => { uploadZone.style.borderColor = '#ce93d8'; });
+    uploadZone.addEventListener('drop', async (e) => {
+      e.preventDefault();
+      uploadZone.style.borderColor = '#ce93d8';
+      const files = Array.from(e.dataTransfer.files).filter(f => f.type.startsWith('image/'));
+      for (const file of files) {
+        const dataURL = await processImage(file);
+        wardrobe[activeTab].push({ id: Date.now() + Math.random(), src: dataURL, name: file.name });
+      }
+      saveWardrobe();
+      renderClothesGrid();
+      updateSlots();
+      showToast(`Added ${files.length} item${files.length > 1 ? 's' : ''}!`);
+    });
+  }
 
   // ===================== TABS =====================
   function switchTab(cat) {
