@@ -2,10 +2,9 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
   <meta name="theme-color" content="#e91e63">
+  <meta name="mobile-web-app-capable" content="yes">
   <meta name="description" content="MikMak — Your Digital Closet. Mix & match your real clothes like Cher from Clueless.">
   <link rel="manifest" href="manifest.json">
   <title>MikMak — Your Digital Closet</title>
@@ -14,15 +13,15 @@
 
     * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 
-    html { height: 100%; }
+    html { height: 100%; overscroll-behavior: none; }
 
     body {
       font-family: 'Quicksand', sans-serif;
       background: linear-gradient(135deg, #fce4ec 0%, #e1bee7 30%, #b2ebf2 60%, #fff9c4 100%);
       min-height: 100%;
       overflow-x: hidden;
-      -webkit-overflow-scrolling: touch;
-      padding-bottom: env(safe-area-inset-bottom, 20px);
+      overscroll-behavior-y: contain;
+      padding-bottom: 20px;
     }
 
     /* === HEADER === */
@@ -63,12 +62,9 @@
       left: 0;
       right: 0;
       z-index: 50;
-      background: rgba(255,255,255,0.95);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
+      background: rgba(255,255,255,0.97);
       border-top: 2px solid #f48fb1;
-      padding: 6px 0;
-      padding-bottom: calc(6px + env(safe-area-inset-bottom, 0px));
+      padding: 8px 0 12px;
     }
 
     .bottom-nav button {
@@ -77,15 +73,16 @@
       flex-direction: column;
       align-items: center;
       gap: 2px;
-      padding: 6px 4px;
+      padding: 8px 4px;
       border: none;
       background: none;
       cursor: pointer;
       color: #ad1457;
       font-family: 'Quicksand', sans-serif;
       font-weight: 700;
-      font-size: 0.6rem;
+      font-size: 0.65rem;
       transition: all 0.2s;
+      touch-action: manipulation;
     }
 
     .bottom-nav button.active {
@@ -196,13 +193,13 @@
     }
 
     .nav-btn {
-      width: 40px;
-      height: 40px;
+      width: 44px;
+      height: 44px;
       border-radius: 50%;
       border: 2px solid #e91e63;
       background: #fff;
       color: #e91e63;
-      font-size: 1.3rem;
+      font-size: 1.4rem;
       cursor: pointer;
       display: flex;
       align-items: center;
@@ -210,6 +207,7 @@
       transition: all 0.15s;
       flex-shrink: 0;
       -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
     }
 
     .nav-btn:active {
@@ -259,7 +257,7 @@
     }
 
     .action-btn {
-      padding: 12px 22px;
+      padding: 14px 24px;
       border-radius: 28px;
       border: none;
       color: #fff;
@@ -269,6 +267,8 @@
       cursor: pointer;
       transition: all 0.2s;
       text-transform: uppercase;
+      touch-action: manipulation;
+      min-height: 48px;
     }
 
     .action-btn:active {
@@ -318,7 +318,7 @@
     .category-tabs::-webkit-scrollbar { display: none; }
 
     .cat-tab {
-      padding: 8px 14px;
+      padding: 10px 16px;
       border-radius: 18px;
       border: 2px solid #ce93d8;
       background: #fff;
@@ -330,6 +330,8 @@
       transition: all 0.2s;
       white-space: nowrap;
       flex-shrink: 0;
+      touch-action: manipulation;
+      min-height: 42px;
     }
 
     .cat-tab:active, .cat-tab.active {
@@ -346,6 +348,9 @@
       transition: all 0.2s;
       margin-bottom: 14px;
       background: rgba(206,147,216,0.06);
+      touch-action: manipulation;
+      user-select: none;
+      -webkit-user-select: none;
     }
 
     .upload-zone:active {
@@ -653,12 +658,12 @@
       <button class="cat-tab" data-cat="accessories" onclick="switchTab('accessories')">Extras</button>
     </div>
 
-    <label class="upload-zone" for="fileInput">
+    <input type="file" id="fileInput" accept="image/*" multiple style="display:none;">
+    <div class="upload-zone" id="uploadBtn" role="button" tabindex="0">
       <div class="icon">📸</div>
       <div class="text">Tap to add clothes</div>
-      <div class="subtext">Take a photo or pick from gallery</div>
-    </label>
-    <input type="file" id="fileInput" accept="image/*" multiple style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;">
+      <div class="subtext">Camera or gallery</div>
+    </div>
 
     <div class="clothes-grid" id="clothesGrid"></div>
     <div class="empty-state" id="emptyState">No items yet — add some clothes!</div>
@@ -808,10 +813,27 @@
 
   // ===================== UPLOAD =====================
   const fileInput = document.getElementById('fileInput');
+  const uploadBtn = document.getElementById('uploadBtn');
 
-  fileInput.addEventListener('change', async (e) => {
+  // Android Chrome needs the click to come from a direct user gesture
+  uploadBtn.addEventListener('click', function(e) {
+    e.preventDefault();
+    e.stopPropagation();
+    // Small delay helps Android Chrome process the gesture
+    setTimeout(function() { fileInput.click(); }, 50);
+  });
+
+  // Also handle touch for Android reliability
+  uploadBtn.addEventListener('touchend', function(e) {
+    e.preventDefault();
+    e.stopPropagation();
+    setTimeout(function() { fileInput.click(); }, 50);
+  });
+
+  fileInput.addEventListener('change', async function(e) {
     const files = Array.from(e.target.files);
     if (files.length === 0) return;
+    showToast('Processing...');
     for (const file of files) {
       const dataURL = await processImage(file);
       wardrobe[activeTab].push({
@@ -823,29 +845,9 @@
     saveWardrobe();
     renderClothesGrid();
     updateSlots();
-    showToast(`Added ${files.length} item${files.length > 1 ? 's' : ''}!`);
+    showToast('Added ' + files.length + ' item' + (files.length > 1 ? 's' : '') + '!');
     fileInput.value = '';
   });
-
-  // Drag & drop (desktop)
-  const uploadZone = document.querySelector('.upload-zone');
-  if (uploadZone) {
-    uploadZone.addEventListener('dragover', (e) => { e.preventDefault(); uploadZone.style.borderColor = '#9c27b0'; });
-    uploadZone.addEventListener('dragleave', () => { uploadZone.style.borderColor = '#ce93d8'; });
-    uploadZone.addEventListener('drop', async (e) => {
-      e.preventDefault();
-      uploadZone.style.borderColor = '#ce93d8';
-      const files = Array.from(e.dataTransfer.files).filter(f => f.type.startsWith('image/'));
-      for (const file of files) {
-        const dataURL = await processImage(file);
-        wardrobe[activeTab].push({ id: Date.now() + Math.random(), src: dataURL, name: file.name });
-      }
-      saveWardrobe();
-      renderClothesGrid();
-      updateSlots();
-      showToast(`Added ${files.length} item${files.length > 1 ? 's' : ''}!`);
-    });
-  }
 
   // ===================== TABS =====================
   function switchTab(cat) {
@@ -1046,6 +1048,31 @@
     saveSavedOutfits();
     renderSavedOutfits();
     showToast('Outfit deleted');
+  }
+
+  // ===================== ANDROID BACK BUTTON =====================
+  window.addEventListener('popstate', function() {
+    if (activeSection !== 'outfit') {
+      showSection('outfit');
+      history.pushState(null, '');
+    }
+  });
+  history.pushState(null, '');
+
+  // ===================== PWA INSTALL PROMPT (Android) =====================
+  let deferredPrompt = null;
+  window.addEventListener('beforeinstallprompt', function(e) {
+    e.preventDefault();
+    deferredPrompt = e;
+    // Show install hint after a short delay
+    setTimeout(function() {
+      showToast('Add MikMak to your home screen!');
+    }, 3000);
+  });
+
+  // Register service worker for PWA
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js').catch(function() {});
   }
 
   // ===================== INIT =====================
